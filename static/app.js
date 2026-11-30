@@ -146,7 +146,8 @@ function say(p) {
   stopListening(true);
   const useTanglish = state.ttsMode === "tanglish";
   const forceTamil = state.ttsMode === "ta";
-  const ta = forceTamil || (!useTanglish && hasTa());
+  const forceEnglish = state.ttsMode === "en";
+  const ta = !forceEnglish && !useTanglish && (forceTamil || hasTa());
   const spoken = useTanglish ? (p[2] || p[1]) : (ta ? p[0] : p[1]);
   $("voiceStatus").textContent = useTanglish ? spoken : (ta ? p[0] : p[1]);
   if (!state.ttsEnabled || !window.speechSynthesis) return Promise.resolve();
@@ -1207,6 +1208,8 @@ $("setTts").addEventListener("change", e => {
   state.ttsEnabled = state.ttsMode !== "off";
   if (state.ttsMode === "ta") {
     toast(hasTa() ? "TTS set to Tamil (ta-IN)" : "TTS set to Tamil (note: no ta-IN browser voice detected)", hasTa() ? "ok" : "err");
+  } else if (state.ttsMode === "en") {
+    toast("TTS set to English (en-IN)");
   } else {
     toast(state.ttsMode === "tanglish" ? "TTS set to Tanglish (en-IN)" : `TTS ${state.ttsEnabled ? "enabled" : "muted"}`);
   }
