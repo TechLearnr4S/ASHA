@@ -26,11 +26,13 @@ const state = {
   summary: null,
   voiceState: "collecting_details", // collecting_details | awaiting_missing_field | awaiting_confirmation | correction_required | saving | completed
   pendingField: null,
+  patientSuggestion: null,
   rec: emptyRecord(),
   clientRequestId: newRequestId(),
   misses: 0,
   isSaving: false,
   ttsEnabled: true,
+  ttsMode: "on", // "on" | "tanglish" | "off"
   aiMode: false,
   aiAvailable: false,
   aiModel: "",
@@ -55,17 +57,18 @@ const TITLES = {
 };
 
 const P = {
-  listen: ["விவரங்களைச் சொல்லுங்கள்", "Tell me the visit details"],
-  retry: ["சத்தம் தெளிவாக இல்லை, மறுபடியும் சொல்லுங்கள்", "Not clear, please say it again"],
-  silent: ["கேட்டுக்கொண்டிருக்கிறேன், சொல்லுங்கள்", "I'm listening, please speak"],
-  fix: ["எது தவறு? சரியானதை மட்டும் சொல்லுங்கள்", "What would you like to correct?"],
-  patient: ["நோயாளியின் பெயர் என்ன?", "Who is the patient?"],
-  category: ["இவர் கர்ப்பிணியா அல்லது பிறந்த குழந்தையா?", "Is this patient pregnant or a newborn?"],
-  months: ["எத்தனை மாதம் கர்ப்பம்?", "How many months pregnant?"],
-  bp: ["இரத்த அழுத்தம் (BP) எவ்வளவு?", "What is her blood pressure?"],
-  iron: ["இரும்புச் சத்து மாத்திரை சாப்பிடுகிறாரா?", "Is she taking iron tablets?"],
-  tt: ["TT ஊசி போட்டுக்கொண்டாரா?", "Has she received her TT injection?"],
-  again: ["சேமிக்க 'ஆம்' அல்லது திருத்த 'இல்லை' என்று சொல்லுங்கள்", "Please say yes to save or no to correct"]
+  listen: ["விவரங்களைச் சொல்லுங்கள்", "Tell me the visit details", "Visit details sollunga"],
+  retry: ["சத்தம் தெளிவாக இல்லை, மறுபடியும் சொல்லுங்கள்", "Not clear, please say it again", "Satham theliva illa, marupadiyum sollunga"],
+  silent: ["கேட்டுக்கொண்டிருக்கிறேன், சொல்லுங்கள்", "I'm listening, please speak", "Kettukondirukken, sollunga"],
+  fix: ["எது தவறு? சரியானதை மட்டும் சொல்லுங்கள்", "What would you like to correct?", "Edhu thavaru? Sariyaanadhai mattum sollunga"],
+  patient: ["நோயாளியின் பெயர் என்ன?", "Who is the patient?", "Patient peyar enna?"],
+  category: ["இவர் கர்ப்பிணியா அல்லது பிறந்த குழந்தையா?", "Is this patient pregnant or a newborn?", "Ivar karppama illa pirantha kulandhaiya?"],
+  months: ["எத்தனை மாதம் கர்ப்பம்?", "How many months pregnant?", "Ethana maasam karppam?"],
+  bp: ["இரத்த அழுத்தம் (BP) எவ்வளவு?", "What is her blood pressure?", "BP evvalavu?"],
+  iron: ["இரும்புச் சத்து மாத்திரை சாப்பிடுகிறாரா?", "Is she taking iron tablets?", "Iron tablet saapdurangala?"],
+  tt: ["TT ஊசி போட்டுக்கொண்டாரா?", "Has she received her TT injection?", "TT oosi pottacha?"],
+  dose: ["மருந்து எடுத்தாரா?", "Did the patient take the medicine?", "Marundhu eduthaangala?"],
+  again: ["சேமிக்க 'ஆம்' அல்லது திருத்த 'இல்லை' என்று சொல்லுங்கள்", "Please say yes to save or no to correct", "Save panna aama illa thirutha illa sollunga"]
 };
 
 const YES = /\b(yes|yeah|yep|yup|ok|okay|correct|aama|ama|aamam|aamaam|seri|sari|haan)\b|ஆமாம்|ஆமா|ஆம்|எஸ்|யெஸ்|(?<!\S)சரி(?!\S)/i;
@@ -119,16 +122,43 @@ function setMicStatus(badgeLabel, badgeClass, statusText) {
 }
 
 const hasTa = () => window.speechSynthesis && speechSynthesis.getVoices().some(v => v.lang.startsWith("ta"));
+function tanglishReadback(rec) {
+  if (!rec || !rec.patient) return "";
+  if (rec.category === "tb") {
+    const toks = String(rec.action || "").split(",").map(s => s.trim()).filter(Boolean);
+    const dose = toks.includes("taken") ? "marundhu eduthaar" : (toks.includes("missed") ? "marundhu edukka villai" : "");
+    const syms = toks.filter(t => t !== "taken" && t !== "missed");
+    const parts = [dose, ...syms].filter(Boolean).join(", ");
+    return `${rec.patient}, TB treatment${parts ? ", " + parts : ""}. Idhu sariya?`;
+  }
+  const bp = rec.bp_sys && rec.bp_dia ? `${rec.bp_sys} by ${rec.bp_dia} ${rec.bp_status || ""}`.trim() : (rec.bp_status || "");
+  const bpPart = bp ? `, BP ${bp}` : "";
+  const who = rec.category === "pregnant" ? `${rec.months} maasam karppam` : "pirantha kulandhai";
+  const acts = [];
+  if (rec.iron === true) acts.push("iron tablet");
+  if (rec.tt === true) acts.push("TT oosi");
+  if (rec.referred === true) acts.push("refer");
+  const actPart = acts.length ? ", " + acts.join(", ") : "";
+  return `${rec.patient}, ${who}${bpPart}${actPart}. Idhu sariya?`;
+}
+
 function say(p) {
   stopListening(true);
-  $("voiceStatus").textContent = p[1];
+  const useTanglish = state.ttsMode === "tanglish";
+  const forceTamil = state.ttsMode === "ta";
+  const ta = forceTamil || (!useTanglish && hasTa());
+  const spoken = useTanglish ? (p[2] || p[1]) : (ta ? p[0] : p[1]);
+  $("voiceStatus").textContent = useTanglish ? spoken : (ta ? p[0] : p[1]);
   if (!state.ttsEnabled || !window.speechSynthesis) return Promise.resolve();
   return new Promise(res => {
     let done = false;
     const finish = () => { if (!done) { done = true; res(); } };
-    const ta = hasTa();
-    const u = new SpeechSynthesisUtterance(ta ? p[0] : p[1]);
+    const u = new SpeechSynthesisUtterance(spoken);
     u.lang = ta ? "ta-IN" : "en-IN";
+    if (ta) {
+      const taVoice = speechSynthesis.getVoices().find(v => v.lang.startsWith("ta"));
+      if (taVoice) u.voice = taVoice;
+    }
     u.onend = finish;
     u.onerror = finish;
     // Safety fallback if browser speechSynthesis never fires onend
@@ -272,6 +302,18 @@ function mergeRecord(baseRec, nextRec) {
 }
 
 function renderSyncedSummary(rec) {
+  if (rec.category === "tb") {
+    const tokens = String(rec.action || "").split(",").map(s => s.trim()).filter(Boolean);
+    const dose = tokens.find(t => t === "taken" || t === "missed") || "Pending";
+    const syms = tokens.filter(t => t !== "taken" && t !== "missed");
+    $("syncedSummary").innerHTML = `
+      <strong>Live Record:</strong>
+      Patient: <strong>${esc(rec.patient || "Pending")}</strong> ·
+      Dose: <strong>${esc(dose)}</strong> ·
+      Symptoms: <strong>${esc(syms.length ? syms.join(", ") : "None")}</strong>
+    `;
+    return;
+  }
   const bp = rec.bp_sys && rec.bp_dia
     ? `${rec.bp_sys}/${rec.bp_dia}${rec.bp_status ? ` (${rec.bp_status})` : ""}`
     : (rec.bp_status || "Pending");
@@ -331,14 +373,19 @@ function syncRecordFromForm() {
   $("edTtText").textContent = ttVal === true ? "Yes" : (ttVal === false ? "No" : "Not set");
   $("edReferredText").textContent = refVal ? "Yes" : "No";
 
-  const acts = [];
-  if (ironVal === true) acts.push("iron");
-  if (ttVal === true) acts.push("tt");
-  if (refVal === true) acts.push("referred");
+  const cat = $("edCategory").value || null;
+  const acts = cat === "tb"
+    ? String(state.rec.action || "").split(",").map(s => s.trim()).filter(t => ["taken", "missed", "cough", "fever", "weight_loss", "blood_sputum", "side_effects"].includes(t))
+    : [];
+  if (cat !== "tb") {
+    if (ironVal === true) acts.push("iron");
+    if (ttVal === true) acts.push("tt");
+    if (refVal === true) acts.push("referred");
+  }
 
   state.rec = {
     patient: $("edPatient").value.trim() || null,
-    category: $("edCategory").value || null,
+    category: cat,
     months: $("edMonths").value !== "" ? Number($("edMonths").value) : null,
     bp_sys: sysVal,
     bp_dia: diaVal,
@@ -588,21 +635,31 @@ function renderVisits() {
   const q = $("visitSearch").value.toLowerCase();
   const rows = state.visits.filter(v => !q || (v.patient || "").toLowerCase().includes(q) || (v.action || "").toLowerCase().includes(q));
   if (!rows.length) { $("visitsTable").innerHTML = `<div class="empty">No visit records found</div>`; return; }
+  // Privacy: TB is stigmatised; show only first name and a neutral "daily follow-up" label instead of "TB"
   $("visitsTable").innerHTML = `
     <table>
-      <thead><tr><th>Patient</th><th>Category</th><th>Months</th><th>BP</th><th>Actions</th><th>Next Visit</th><th>Risk</th></tr></thead>
+      <thead><tr><th>Patient</th><th>Category</th><th>Months</th><th>BP / Dose</th><th>Details / Symptoms</th><th>Next Visit</th><th>Status</th></tr></thead>
       <tbody>
-        ${rows.map(v => `
-          <tr>
-            <td><strong>${esc(v.patient)}</strong></td>
-            <td>${esc(v.category || "-")}</td>
-            <td>${v.category === "pregnant" ? esc(v.months) : "-"}</td>
-            <td>${esc(bpText(v))}</td>
-            <td>${esc(v.action || "-")}</td>
-            <td>${esc(v.next_visit || "-")}</td>
-            <td>${v.red_flag ? `<span class="badge badge-risk">High Risk</span>` : `<span class="badge badge-ok">Normal</span>`}</td>
-          </tr>
-        `).join("")}
+        ${rows.map(v => {
+          const isTb = v.category === "tb";
+          const displayName = isTb ? (v.patient || "").split(" ")[0] : v.patient;
+          const displayCat = isTb ? "daily follow-up" : (v.category || "-");
+          const tokens = (v.action || "").split(",").map(s => s.trim()).filter(Boolean);
+          const dose = isTb ? (tokens.find(t => t === "taken" || t === "missed") || "-") : bpText(v);
+          const details = isTb ? (tokens.filter(t => t !== "taken" && t !== "missed").join(", ") || "-") : (v.action || "-");
+          const flagLabel = isTb ? (v.red_flag ? `<span class="badge badge-risk">refer</span>` : `<span class="badge badge-ok">Normal</span>`) : (v.red_flag ? `<span class="badge badge-risk">High Risk</span>` : `<span class="badge badge-ok">Normal</span>`);
+          return `
+            <tr>
+              <td><strong>${esc(displayName)}</strong></td>
+              <td>${esc(displayCat)}</td>
+              <td>${v.category === "pregnant" ? esc(v.months) : "-"}</td>
+              <td>${esc(dose)}</td>
+              <td>${esc(details)}</td>
+              <td>${esc(v.next_visit || "-")}</td>
+              <td>${flagLabel}</td>
+            </tr>
+          `;
+        }).join("")}
       </tbody>
     </table>
   `;
@@ -843,7 +900,8 @@ async function handleTranscript(text, conf) {
   setMicStatus("Processing...", "badge-warn", "Extracting visit details...");
 
   // Always preserve any manual edits already made in the form
-  const currentBase = $("parsedCard").hidden ? state.rec : syncRecordFromForm();
+  const currentBase = $("parsedCard").hidden ? { ...state.rec } : { ...syncRecordFromForm() };
+  if (state.patientSuggestion) currentBase.patient_suggestion = state.patientSuggestion;
 
   try {
     const r = await post("/api/parse", {
@@ -853,6 +911,7 @@ async function handleTranscript(text, conf) {
       pending_field: state.pendingField
     });
 
+    state.patientSuggestion = r.patient_suggestion || null;
     state.rec = mergeRecord(currentBase, r.record);
     const badgeLabel = r.confidence && r.confidence.patient
       ? `Match ${Math.round(r.confidence.patient * 100)}%`
@@ -868,7 +927,29 @@ async function handleTranscript(text, conf) {
       $("questionBox").textContent = r.question ? r.question[1] : `Which one: ${r.ambiguous.join(" or ")}?`;
       $("chips").innerHTML = r.ambiguous.map(n => `<button class="chip">${esc(n)}</button>`).join("");
       setMicStatus("Waiting for Answer", "badge-teal", $("questionBox").textContent);
-      await say(r.question || [r.ambiguous.join(" / ") + "?", r.ambiguous.join(" or ") + "?"]);
+      await say(r.question
+        ? [r.question[0], r.question[1], `Endha ${r.ambiguous[0].split(" ")[0]}: ${r.ambiguous.join(" illa ")}?`]
+        : [r.ambiguous.join(" / ") + "?", r.ambiguous.join(" or ") + "?", `Endha ${r.ambiguous[0].split(" ")[0]}: ${r.ambiguous.join(" illa ")}?`]);
+      return listen();
+    }
+
+    // Bug 2: fuzzy-only patient match — show suggestion chips, ask worker to confirm
+    if (r.patient_suggestion && r.patient_suggestion.candidates && r.patient_suggestion.candidates.length) {
+      state.voiceState = "awaiting_missing_field";
+      state.pendingField = "patient";
+      setStep(4);
+      $("confirmBox").hidden = true;
+      $("questionBox").hidden = false;
+      const heard = r.patient_suggestion.heard;
+      const cand = r.patient_suggestion.candidates[0];
+      $("questionBox").textContent = r.question ? r.question[1] : `I heard '${heard}'. Is this ${cand}, or a new patient?`;
+      // Reuse existing chip renderer — two chips, same style as ambiguous names
+      $("chips").innerHTML =
+        `<button class="chip">Existing: ${esc(cand)}</button>` +
+        `<button class="chip">New patient: ${esc(heard)}</button>`;
+      setMicStatus("Waiting for Answer", "badge-teal", $("questionBox").textContent);
+      const taSug = `${heard} endru kettadhu. Idhu ${cand}-aa, illa pudhusa?`;
+      await say(r.question ? [r.question[0], r.question[1], taSug] : [$("questionBox").textContent, $("questionBox").textContent, taSug]);
       return listen();
     }
 
@@ -878,12 +959,13 @@ async function handleTranscript(text, conf) {
       state.voiceState = "awaiting_missing_field";
       state.pendingField = r.next_field || (r.unclear.length ? r.unclear[0].field : r.missing[0]);
       const q = r.question || P[state.pendingField] || P.listen;
+      const qWithTanglish = q[2] ? q : [q[0], q[1], (P[state.pendingField] && P[state.pendingField][2]) || q[1]];
       setStep(4);
       $("confirmBox").hidden = true;
       $("questionBox").hidden = false;
       $("questionBox").textContent = `${q[1]} (${q[0]})`;
       setMicStatus("Waiting for Answer", "badge-teal", q[1]);
-      await say(q);
+      await say(qWithTanglish);
       return listen();
     }
 
@@ -895,7 +977,7 @@ async function handleTranscript(text, conf) {
     $("confirmBox").hidden = false;
     $("readbackText").textContent = `${r.say[0]} / ${r.say[1]}`;
     setMicStatus("Awaiting Confirmation", "badge-warn", "Please confirm: Say Yes to save or No to correct");
-    await say(r.say);
+    await say([r.say[0], r.say[1], tanglishReadback(state.rec)]);
     listen();
   } catch (err) {
     setMicStatus("Error", "badge-risk", "Failed to parse transcript: " + err.message);
@@ -968,10 +1050,21 @@ async function saveCurrentVisit() {
       client_request_id: state.clientRequestId
     });
     state.voiceState = "completed";
-    toast(
-      `Visit saved for ${record.patient}! Next visit: ${res.next_visit}${res.red_flag ? " (HIGH RISK)" : ""}`,
-      res.red_flag ? "err" : "ok"
-    );
+    if (record.category === "tb") {
+      const msgEn = res.referral_advised
+        ? "Saved. Check again tomorrow. Please refer to the health centre."
+        : "Saved. Check again tomorrow.";
+      const msgTa = res.referral_advised
+        ? "சேமிக்கப்பட்டது. நாளை மீண்டும் சரிபார்க்கவும். சுகாதார நிலையத்திற்கு பரிந்துரை செய்யவும்."
+        : "சேமிக்கப்பட்டது. நாளை மீண்டும் சரிபார்க்கவும்.";
+      toast(msgEn, res.referral_advised ? "err" : "ok");
+      await say([msgTa, msgEn]);
+    } else {
+      toast(
+        `Visit saved for ${record.patient}! Next visit: ${res.next_visit}${res.red_flag ? " (HIGH RISK)" : ""}`,
+        res.red_flag ? "err" : "ok"
+      );
+    }
     resetVoice();
     await loadAll();
   } catch (err) {
@@ -989,6 +1082,7 @@ function resetVoice() {
   stopListening(true);
   state.voiceState = "collecting_details";
   state.pendingField = null;
+  state.patientSuggestion = null;
   state.rec = emptyRecord();
   state.clientRequestId = newRequestId();
   state.misses = 0;
@@ -1109,8 +1203,13 @@ $("setDefaultLang").addEventListener("change", e => {
   toast("Default language updated");
 });
 $("setTts").addEventListener("change", e => {
-  state.ttsEnabled = e.target.value === "on";
-  toast(`TTS ${state.ttsEnabled ? "enabled" : "muted"}`);
+  state.ttsMode = e.target.value;
+  state.ttsEnabled = state.ttsMode !== "off";
+  if (state.ttsMode === "ta") {
+    toast(hasTa() ? "TTS set to Tamil (ta-IN)" : "TTS set to Tamil (note: no ta-IN browser voice detected)", hasTa() ? "ok" : "err");
+  } else {
+    toast(state.ttsMode === "tanglish" ? "TTS set to Tanglish (en-IN)" : `TTS ${state.ttsEnabled ? "enabled" : "muted"}`);
+  }
 });
 $("checkApiBtn").addEventListener("click", async () => { await checkHealth(); toast("API health checked"); });
 $("refreshAllBtn").addEventListener("click", async () => { await loadAll(); toast("Data refreshed"); });

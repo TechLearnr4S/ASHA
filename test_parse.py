@@ -1,9 +1,11 @@
 """Run: python test_parse.py  (checks extractor, conversation flow, DB ops, and safety rules)"""
 import os
+import tempfile
 
-os.environ["DB_PATH"] = "/tmp/asha_test.db"
-if os.path.exists("/tmp/asha_test.db"):
-    os.remove("/tmp/asha_test.db")
+_TEST_DB = os.path.join(tempfile.gettempdir(), "asha_test.db")
+os.environ["DB_PATH"] = _TEST_DB
+if os.path.exists(_TEST_DB):
+    os.remove(_TEST_DB)
 
 from fastapi import HTTPException
 import ai_parse
@@ -183,5 +185,161 @@ check("22. ai_parse returns graceful error when OPENAI_API_KEY is unset", res_no
 
 norm = ai_parse._normalize_result('```json\n{"status":"confirm","record":{"patient":"Lakshmi K","action":"iron, tt"}}\n```')
 check("23. ai_parse _normalize_result strips fences, fills defaults, and normalizes action list", norm["status"] == "confirm" and norm["record"]["action"] == ["iron", "tt"] and norm["unclear"] == [] and norm["record"]["bp_sys"] is None)
+
+# 11. TB treatment follow-up tests
+tb1 = parse("Murugan medicine eduthaar")
+check("24. TB: 'Murugan medicine eduthaar' -> category tb, action contains taken", tb1["record"]["category"] == "tb" and "taken" in tb1["record"]["action"])
+
+tb2 = parse("Murugan medicine edukkala")
+check("25. TB: 'Murugan medicine edukkala' -> action contains missed", "missed" in tb2["record"]["action"])
+
+tb3 = parse("Murugan cough, medicine eduthaan")
+check("26. TB: 'Murugan cough, medicine eduthaan' -> action contains taken and cough", "taken" in tb3["record"]["action"] and "cough" in tb3["record"]["action"])
+
+tb4 = parse("Murugan irumal ratham")
+check("27. TB: 'Murugan irumal ratham' without dose -> missing==['dose'] and blood_sputum in action", tb4["missing"] == ["dose"] and "blood_sputum" in tb4["record"]["action"])
+
+# Saving "missed" for Murugan (whose seeded latest visit is already "missed") -> missed_streak==2, red_flag True
+tb_s1 = save_visit(VisitIn(record={"patient": "Murugan", "category": "tb", "months": 2, "action": "missed"}))
+check("28. TB: consecutive missed -> missed_streak==2, red_flag=True, referral_advised=True", tb_s1["missed_streak"] == 2 and tb_s1["red_flag"] is True and tb_s1["referral_advised"] is True)
+
+# Saving "taken" after misses -> streak resets to 0, red_flag False
+tb_s2 = save_visit(VisitIn(record={"patient": "Murugan", "category": "tb", "months": 2, "action": "taken"}))
+check("29. TB: taken after misses -> missed_streak==0, red_flag=False", tb_s2["missed_streak"] == 0 and tb_s2["red_flag"] is False)
+
+# --- Regression tests for Bugs 1-5 ---
+import datetime as dt
+from main import db, estimated_months
+
+# Bug 1: maasam & attached-number month variants
+b1a = parse("Lakshmi ezhu maasam pregnant BP normal")
+check(
+    "30. Bug 1: 'Lakshmi ezhu maasam pregnant BP normal' -> Lakshmi K, 7, normal",
+    b1a["record"]["patient"] == "Lakshmi K"
+    and b1a["record"]["months"] == 7
+    and b1a["record"]["bp_status"] == "normal",
+)
+b1b = parse("Kavitha 5maasam BP 120/80")
+check("31. Bug 1: 'Kavitha 5maasam BP 120/80' -> months 5", b1b["record"]["months"] == 5)
+b1c = parse("Lakshmi ezhu madham pregnant BP normal")
+check(
+    "32. Bug 1: 'Lakshmi ezhu madham' still works",
+    b1c["record"]["patient"] == "Lakshmi K" and b1c["record"]["months"] == 7,
+)
+
+# Bug 2: fuzzy-only patient match must not silently merge
+b2a = parse("Meenu newborn")
+check(
+    "33. Bug 2: 'Meenu newborn' -> patient is None and suggests Meena",
+    b2a["record"]["patient"] is None
+    and b2a["patient_suggestion"] is not None
+    and b2a["patient_suggestion"]["candidates"] == ["Meena"]
+    and b2a["state"] == "awaiting_missing_field"
+    and b2a["next_field"] == "patient"
+    and b2a["say"] is None,
+)
+b2b = parse("Meena newborn")
+check(
+    "34. Bug 2: exact 'Meena newborn' resolves with no suggestion",
+    b2b["record"]["patient"] == "Meena" and b2b["patient_suggestion"] is None,
+)
+b2_base = {**b2a["record"], "patient_suggestion": b2a["patient_suggestion"]}
+b2c = parse("aama", base=b2_base, pending_field="patient")
+check("35. Bug 2: follow-up 'aama' resolves to Meena", b2c["record"]["patient"] == "Meena")
+b2d = parse("Meena", base=b2_base, pending_field="patient")
+check("36. Bug 2: follow-up 'Meena' resolves to Meena", b2d["record"]["patient"] == "Meena")
+b2e = parse("new", base=b2_base, pending_field="patient")
+check("37. Bug 2: follow-up 'new' resolves to new patient Meenu", b2e["record"]["patient"] == "Meenu")
+
+# Bug 3: spoken BP words
+b3a = parse("Lakshmi S nalu madham BP one twenty by eighty")
+check(
+    "38. Bug 3: 'BP one twenty by eighty' -> 120/80 normal",
+    b3a["record"]["patient"] == "Lakshmi S"
+    and b3a["record"]["bp_sys"] == 120
+    and b3a["record"]["bp_dia"] == 80
+    and b3a["record"]["bp_status"] == "normal",
+)
+b3b = parse("BP one fifty by one hundred")
+check(
+    "39. Bug 3: 'BP one fifty by one hundred' -> 150/100 high",
+    b3b["record"]["bp_sys"] == 150
+    and b3b["record"]["bp_dia"] == 100
+    and b3b["record"]["bp_status"] == "high",
+)
+b3c = parse("nooru irubadhu by enbadhu")
+check(
+    "40. Bug 3: 'nooru irubadhu by enbadhu' -> 120/80",
+    b3c["record"]["bp_sys"] == 120 and b3c["record"]["bp_dia"] == 80,
+)
+b3d = parse("BP eighty by one twenty")
+check(
+    "41. Bug 3: 'BP eighty by one twenty' rejected as invalid",
+    b3d["record"]["bp_sys"] is None
+    and len(b3d["unclear"]) == 1
+    and b3d["unclear"][0]["field"] == "bp",
+)
+b3e = parse("ezhu madham")
+check("42. Bug 3: 'ezhu madham' still gives 7 months", b3e["record"]["months"] == 7)
+
+# Bug 4: pregnancy months advance over time
+ago_65 = (dt.date.today() - dt.timedelta(days=65)).isoformat()
+ago_300 = (dt.date.today() - dt.timedelta(days=300)).isoformat()
+check(
+    "43. Bug 4: months=4 updated 65 days ago -> estimated_months == 6",
+    estimated_months({"category": "pregnant", "months": 4, "months_updated_on": ago_65}) == 6,
+)
+check(
+    "44. Bug 4: estimated_months caps at 10",
+    estimated_months({"category": "pregnant", "months": 4, "months_updated_on": ago_300}) == 10,
+)
+save_visit(VisitIn(record={"patient": "Lakshmi K", "category": "pregnant", "months": 7, "bp_status": "normal"}))
+_c = db()
+_row = _c.execute("SELECT months, months_updated_on FROM patients WHERE name='Lakshmi K'").fetchone()
+_c.close()
+check(
+    "45. Bug 4: saving pregnant visit updates months and months_updated_on",
+    _row["months"] == 7 and _row["months_updated_on"] == dt.date.today().isoformat(),
+)
+
+# Bug 5: summary disambiguates duplicate first names & keeps TB private
+_sum = summary()
+check(
+    "46. Bug 5: summary urgent list uses 'Lakshmi S', not 'Lakshmi'",
+    "Lakshmi S" in _sum["urgent"] and "Lakshmi" not in _sum["urgent"],
+)
+check(
+    "47. Bug 5: TB patient does not have 'TB' in any summary name string",
+    all("tb" not in n.lower() for n in _sum["names"]),
+)
+
+# Acceptance checklist sentences
+acc1 = parse("Lakshmi, seven months pregnant, BP normal, iron tablets given")
+check(
+    "48. Acceptance: 'Lakshmi, seven months pregnant, BP normal, iron tablets given'",
+    acc1["record"]["patient"] == "Lakshmi K"
+    and acc1["record"]["months"] == 7
+    and acc1["record"]["bp_status"] == "normal"
+    and acc1["record"]["iron"] is True,
+)
+acc2 = parse("Priya ettu madham BP 160 by 110 referred")
+acc2_save = save_visit(VisitIn(record=acc2["record"]))
+check(
+    "49. Acceptance: 'Priya ettu madham BP 160 by 110 referred' -> red_flag & referred",
+    acc2["record"]["referred"] is True and acc2_save["red_flag"] is True,
+)
+
+# Contextual care answers when pending_field is iron / tt
+_ir_base = parse("Lakshmi ezhu maasam pregnant BP normal", guided=True)["record"]
+check(
+    "50. Pending iron: 'taking' / 'tablet' / 'kuduthen' -> iron=True",
+    parse("taking", base=_ir_base, guided=True, pending_field="iron")["record"]["iron"] is True
+    and parse("tablet", base=_ir_base, guided=True, pending_field="iron")["record"]["iron"] is True
+    and parse("kuduthen", base=_ir_base, guided=True, pending_field="iron")["record"]["iron"] is True,
+)
+check(
+    "51. Pending iron: 'not taking' -> iron=False",
+    parse("not taking", base=_ir_base, guided=True, pending_field="iron")["record"]["iron"] is False,
+)
 
 print("ALL TESTS PASSED")

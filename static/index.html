@@ -94,8 +94,8 @@
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
               <label for="lang" style="font-weight:600;font-size:0.85rem;">Language:</label>
               <select id="lang" style="width:auto;">
+                <option value="ta-IN" selected>தமிழ் + Tanglish (ta-IN)</option>
                 <option value="en-IN">English (en-IN)</option>
-                <option value="ta-IN">தமிழ் + Tanglish (ta-IN)</option>
               </select>
               <span id="aiModeBadge" class="badge">⚙️ Rule-Based</span>
               <span id="micStateBadge" class="badge">Stopped</span>
@@ -133,6 +133,7 @@
                   <option value="">-- Select --</option>
                   <option value="pregnant">Pregnant</option>
                   <option value="newborn">Newborn</option>
+                  <option value="tb">Daily Follow-up</option>
                 </select>
               </div>
               <div class="parsed-item"><label for="edMonths">Pregnancy Months</label><input id="edMonths" type="number" min="0" max="10" class="input" placeholder="0-10"></div>
@@ -197,6 +198,7 @@
                 <select id="regCat">
                   <option value="pregnant">Pregnant</option>
                   <option value="newborn">Newborn</option>
+                  <option value="tb">Daily Follow-up</option>
                 </select>
               </div>
               <div class="field">
@@ -297,7 +299,9 @@
             <div class="field">
               <label for="setTts">Spoken Read-back (TTS)</label>
               <select id="setTts">
-                <option value="on">Enabled</option>
+                <option value="on">Auto (Tamil / English)</option>
+                <option value="ta">Tamil (ta-IN)</option>
+                <option value="tanglish">Tanglish (en-IN)</option>
                 <option value="off">Muted</option>
               </select>
             </div>

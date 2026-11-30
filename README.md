@@ -12,4 +12,6 @@ speak -> extract (name, months, BP, action) -> spoken read-back -> yes / "illa, 
 Low ASR confidence -> "say it again" (2 retries) then typing/chips; silence -> gentle prompt; two matching names -> disambiguate by surname letter or months, else chips; missing fields asked one at a time; nothing saves without a spoken yes.
 
 ## Limits (honest)
+Categories: pregnant, newborn, tb follow-up (demo rules).
+<!-- All TB rules need verification against the national TB programme guidance and clinical sign-off before real use. -->
 Rule-based extractor (Tamil script, Tanglish, English), not an LLM. Web Speech accuracy on noisy Tamil-English is untested with real ASHAs. No offline queue, no auth. Next-visit gaps and the 140/90 BP flag are demo values, not clinical advice.
