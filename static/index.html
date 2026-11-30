@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASHA Voice Register</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <div id="mobileBackdrop" class="backdrop-mobile"></div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">A</div>
+      <div>
+        <div class="brand-title">ASHA Register</div>
+        <div class="brand-sub">Voice-First Care</div>
+      </div>
+    </div>
+    <nav class="nav-list" id="navList">
+      <button class="nav-item active" data-view="dashboard">📊 Dashboard</button>
+      <button class="nav-item" data-view="voice">🎤 Voice Assistant</button>
+      <button class="nav-item" data-view="register">➕ Register Patient</button>
+      <button class="nav-item" data-view="patients">👥 Patients</button>
+      <button class="nav-item" data-view="visits">📋 Visit Records</button>
+      <button class="nav-item" data-view="highrisk">⚠️ High-Risk Cases</button>
+      <button class="nav-item" data-view="followups">📅 Follow-ups</button>
+      <button class="nav-item" data-view="reports">📈 Reports</button>
+      <button class="nav-item" data-view="settings">⚙️ Settings</button>
+    </nav>
+    <div class="sidebar-footer">
+      <span id="healthDot" class="dot"></span>
+      <span id="healthText">Checking API...</span>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="menuBtn" class="menu-btn" aria-label="Open menu">☰</button>
+        <h1 id="pageTitle" class="page-title">Dashboard</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" data-goto="voice">🎤 New Voice Visit</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- 1. Dashboard -->
+      <section id="view-dashboard" class="view active">
+        <div class="kpi-grid" id="dashKpis"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Visit Trends (Recent)</h2></div>
+            <div id="dashTrendChart" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Risk Distribution</h2></div>
+            <div id="dashRiskChart"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Recent Patient Registrations</h2>
+              <button class="btn btn-sm" data-goto="patients">View all</button>
+            </div>
+            <div id="dashRecentPatients"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Recent Activities</h2>
+              <button class="btn btn-sm" data-goto="visits">View all</button>
+            </div>
+            <div id="dashRecentVisits"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Voice Assistant -->
+      <section id="view-voice" class="view">
+        <div class="stepper" id="voiceStepper">
+          <div class="step-pill active" data-step="1">1. Record</div>
+          <div class="step-pill" data-step="2">2. Transcribe</div>
+          <div class="step-pill" data-step="3">3. Extract</div>
+          <div class="step-pill" data-step="4">4. Missing Info</div>
+          <div class="step-pill" data-step="5">5. Read Back</div>
+          <div class="step-pill" data-step="6">6. Confirm &amp; Save</div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar" style="justify-content: space-between;">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <label for="lang" style="font-weight:600;font-size:0.85rem;">Language:</label>
+              <select id="lang" style="width:auto;">
+                <option value="en-IN">English (en-IN)</option>
+                <option value="ta-IN">தமிழ் + Tanglish (ta-IN)</option>
+              </select>
+              <span id="aiModeBadge" class="badge">⚙️ Rule-Based</span>
+              <span id="micStateBadge" class="badge">Stopped</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="aiModeToggle" class="btn btn-sm" disabled title="Set OPENAI_API_KEY to enable AI mode">AI Mode (key not set)</button>
+              <button id="sampleBtn" class="btn btn-soft btn-sm">Try Sample</button>
+              <button id="resetVoiceBtn" class="btn btn-sm">Reset</button>
+            </div>
+          </div>
+
+          <div class="voice-hero">
+            <button id="mic" class="mic-btn" title="Tap to speak">🎤</button>
+            <div id="voiceStatus" style="font-weight:600;">Tap the microphone and speak the home visit</div>
+            <div id="questionBox" class="question-box" hidden></div>
+            <div id="heard" class="transcript-box">Live speech transcription will appear here...</div>
+            <div id="chips" class="chip-row"></div>
+          </div>
+
+          <div style="display:flex;gap:10px;max-width:640px;margin:0 auto 16px;">
+            <input id="typed" class="input" placeholder="Or type what you would say (e.g., Register a new pregnant patient named Priya. She is 7 months pregnant.)">
+            <button id="sendBtn" class="btn btn-primary">Send</button>
+          </div>
+
+          <div id="parsedCard" hidden style="border-top:1px solid var(--border);padding-top:16px;">
+            <div class="card-header">
+              <h3 class="card-title">Extracted Visit Details (Editable Form)</h3>
+              <span id="confBadge" class="badge badge-teal">Parsed</span>
+            </div>
+            <div id="syncedSummary" class="sync-bar"></div>
+            <div class="parsed-grid">
+              <div class="parsed-item"><label for="edPatient">Patient Name</label><input id="edPatient" class="input" placeholder="Patient name"></div>
+              <div class="parsed-item"><label for="edCategory">Category</label>
+                <select id="edCategory">
+                  <option value="">-- Select --</option>
+                  <option value="pregnant">Pregnant</option>
+                  <option value="newborn">Newborn</option>
+                </select>
+              </div>
+              <div class="parsed-item"><label for="edMonths">Pregnancy Months</label><input id="edMonths" type="number" min="0" max="10" class="input" placeholder="0-10"></div>
+              <div class="parsed-item"><label for="edBpSys">BP Systolic</label><input id="edBpSys" type="number" class="input" placeholder="e.g. 120"></div>
+              <div class="parsed-item"><label for="edBpDia">BP Diastolic</label><input id="edBpDia" type="number" class="input" placeholder="e.g. 80"></div>
+              <div class="parsed-item"><label for="edBpStatus">BP Status</label>
+                <select id="edBpStatus">
+                  <option value="">--</option>
+                  <option value="normal">Normal</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+              <div class="parsed-item">
+                <label>Iron Tablets</label>
+                <label class="check-card" for="edIron" style="margin:0;font-size:0.9rem;color:var(--text);">
+                  <span id="edIronText">Not set</span>
+                  <input id="edIron" type="checkbox">
+                </label>
+              </div>
+              <div class="parsed-item">
+                <label>TT Injection</label>
+                <label class="check-card" for="edTt" style="margin:0;font-size:0.9rem;color:var(--text);">
+                  <span id="edTtText">Not set</span>
+                  <input id="edTt" type="checkbox">
+                </label>
+              </div>
+              <div class="parsed-item">
+                <label>Referral</label>
+                <label class="check-card" for="edReferred" style="margin:0;font-size:0.9rem;color:var(--text);">
+                  <span id="edReferredText">No</span>
+                  <input id="edReferred" type="checkbox">
+                </label>
+              </div>
+            </div>
+
+            <div id="confirmBox" hidden class="notice notice-warn" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <strong>Read-back confirmation:</strong>
+                <div id="readbackText" style="margin-top:4px;"></div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button id="confirmSaveBtn" class="btn btn-primary btn-sm">✓ Confirm &amp; Save</button>
+                <button id="correctBtn" class="btn btn-sm">✎ Correct</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Register Patient -->
+      <section id="view-register" class="view">
+        <div class="card" style="max-width:640px;">
+          <div class="card-header"><h2 class="card-title">Register New Patient</h2></div>
+          <form id="registerForm">
+            <div class="form-grid">
+              <div class="field">
+                <label for="regName">Full Name</label>
+                <input id="regName" class="input" required placeholder="e.g., Kavitha R">
+              </div>
+              <div class="field">
+                <label for="regCat">Category</label>
+                <select id="regCat">
+                  <option value="pregnant">Pregnant</option>
+                  <option value="newborn">Newborn</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="regMonths">Pregnancy Months (0 for newborn)</label>
+                <input id="regMonths" type="number" min="0" max="10" value="0" class="input">
+              </div>
+            </div>
+            <div style="margin-top:18px;display:flex;gap:10px;">
+              <button type="submit" class="btn btn-primary">Save Patient</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 4. Patients -->
+      <section id="view-patients" class="view">
+        <div class="card">
+          <div class="toolbar">
+            <input id="patSearch" class="input" placeholder="Search patients by name...">
+            <select id="patCatFilter">
+              <option value="all">All Categories</option>
+              <option value="pregnant">Pregnant</option>
+              <option value="newborn">Newborn</option>
+            </select>
+            <select id="patRiskFilter">
+              <option value="all">All Risk Levels</option>
+              <option value="risk">High Risk Only</option>
+              <option value="normal">Normal Only</option>
+            </select>
+          </div>
+          <div class="table-wrap" id="patientsTable"></div>
+        </div>
+      </section>
+
+      <!-- 5. Visit Records -->
+      <section id="view-visits" class="view">
+        <div class="card">
+          <div class="toolbar">
+            <input id="visitSearch" class="input" placeholder="Filter by patient or action...">
+          </div>
+          <div class="table-wrap" id="visitsTable"></div>
+        </div>
+      </section>
+
+      <!-- 6. High-Risk Cases -->
+      <section id="view-highrisk" class="view">
+        <div class="notice notice-warn">
+          <strong>Clinical Note:</strong> BP thresholds (≥ 140/90 or "high") and follow-up gaps are demonstration rules only and do not constitute medical diagnosis or replace clinical judgement.
+        </div>
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">High-Risk Monitoring</h2></div>
+          <div class="table-wrap" id="highRiskTable"></div>
+        </div>
+      </section>
+
+      <!-- 7. Follow-ups -->
+      <section id="view-followups" class="view">
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <h2 class="card-title">Tomorrow's Voice Summary</h2>
+            <button id="playSummaryBtn" class="btn btn-soft btn-sm">🔊 Read Summary</button>
+          </div>
+          <div id="summaryBanner">Loading summary...</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Upcoming &amp; Overdue Visits</h2></div>
+          <div class="table-wrap" id="followupsTable"></div>
+        </div>
+      </section>
+
+      <!-- 8. Reports -->
+      <section id="view-reports" class="view">
+        <div class="kpi-grid" id="reportKpis"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Visits by Date</h2></div>
+            <div id="reportTrendChart" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Care &amp; Action Breakdown</h2></div>
+            <div id="reportActionBreakdown"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. Settings -->
+      <section id="view-settings" class="view">
+        <div class="card" style="max-width:600px;">
+          <div class="card-header"><h2 class="card-title">Application Settings</h2></div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="setDefaultLang">Default Voice Language</label>
+              <select id="setDefaultLang">
+                <option value="ta-IN">தமிழ் + Tanglish (ta-IN)</option>
+                <option value="en-IN">English (en-IN)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="setTts">Spoken Read-back (TTS)</label>
+              <select id="setTts">
+                <option value="on">Enabled</option>
+                <option value="off">Muted</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button id="checkApiBtn" class="btn btn-primary btn-sm">Check API Health</button>
+            <button id="refreshAllBtn" class="btn btn-sm">Refresh All Data</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Patient Detail Modal -->
+<div id="patientModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-header">
+      <h2 id="modalTitle" class="card-title">Patient Profile</h2>
+      <button id="closeModalBtn" class="btn btn-sm">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+<script src="/app.js"></script>
+</body>
+</html>
