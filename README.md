@@ -8,9 +8,9 @@ Built for the **Scaler x Wispr "India Runs on Voice" Hackathon**.
 
 ## Key Features
 
-- **Zero-Key Rule-Based Extractor (`main.py`):** Works completely out of the box with no API keys or `.env` file. Handles Tamil script (`லக்ஷ்மி ஏழு மாதம் பிபி 150 பை 100`), Tanglish (`Lakshmi ezhu maasam pregnant BP normal`), and English (`BP one twenty by eighty`).
+- **Zero-Key Rule-Based Extractor (`main.py`):** Works completely out of the box with no API keys or `.env` file. Handles Tamil/Tanglish (`லக்ஷ்மி ஏழு மாதம் பிபி 150 பை 100`, `Lakshmi ezhu maasam pregnant BP normal`), Hindi/Hinglish (`लक्ष्मी सात महीने गर्भवती बीपी 150 बटा 100`), Kannada/Kanglish (`ಲಕ್ಷ್ಮಿ ಏಳು ತಿಂಗಳು ಗರ್ಭಿಣಿ ಬಿಪಿ 150 ಬೈ 100`), and English (`BP one twenty by eighty`).
 - **Optional AI Mode (`ai_parse.py`):** If `OPENAI_API_KEY` is configured, workers can toggle to LLM-assisted parsing; otherwise the UI clearly displays `AI Mode (key not set)` and runs in Rule-Based mode.
-- **Multi-Mode Spoken Read-back (TTS):** Supports **Auto (Tamil / English)**, **Tamil (`ta-IN`)**, **English (`en-IN`)**, **Tanglish (`en-IN`)**, and **Muted** in Settings.
+- **Multi-Mode Spoken Read-back (TTS):** Supports **Auto (Tamil / English)**, **Tamil (`ta-IN`)**, **Hindi (`hi-IN`)**, **Hinglish (`en-IN`)**, **Kannada (`kn-IN`)**, **Kanglish (`en-IN`)**, **English (`en-IN`)**, **Tanglish (`en-IN`)**, and **Muted** in Settings.
 - **Safety & Disambiguation:**
   - Fuzzy patient matches (e.g., `Meenu` vs. `Meena`) never silently merge — the app asks whether it is the existing patient or a new patient.
   - Duplicate first names (e.g., `Lakshmi K` and `Lakshmi S`) are disambiguated by surname initial or pregnancy month.
@@ -33,7 +33,9 @@ docker compose up -d --build
 
 Open **[http://localhost:3000](http://localhost:3000)** in Chrome or Edge.
 
-> **Note on Microphone Access:** Browser speech recognition (Web Speech API) requires `http://localhost` or **HTTPS**. A typing box is also available in any browser.
+> **Note on Microphone Access & System Voices:**
+> - Browser speech recognition (Web Speech API) requires `http://localhost` or **HTTPS**. A typing box is also available in any browser.
+> - Spoken read-back in **Tamil (`ta-IN`)**, **Kannada (`kn-IN`)**, or **Hindi (`hi-IN`)** uses your OS/browser's installed TTS voices. If a language voice is missing on your system (you see a *"no browser voice detected"* toast and hear silence), install that language's **Text-to-speech** pack in your OS settings (e.g., **Windows Settings → Time & language → Language & region → Add a language**), use **Microsoft Edge** (which includes online natural voices), or switch TTS to **Tanglish / Kanglish / Hinglish (`en-IN`)**.
 
 ---
 
