@@ -342,4 +342,37 @@ check(
     parse("not taking", base=_ir_base, guided=True, pending_field="iron")["record"]["iron"] is False,
 )
 
+# Hindi (Devanagari) & Hinglish tests
+hi1 = parse("लक्ष्मी सात महीने गर्भवती बीपी 150 बटा 100 आयरन की गोली")
+check(
+    "52. Hindi Devanagari: Lakshmi K, 7 months, BP 150/100 high, iron=True",
+    hi1["record"]["patient"] == "Lakshmi K"
+    and hi1["record"]["months"] == 7
+    and hi1["record"]["bp_sys"] == 150
+    and hi1["record"]["bp_dia"] == 100
+    and hi1["record"]["bp_status"] == "high"
+    and hi1["record"]["iron"] is True,
+)
+hi2 = parse("Lakshmi saat mahine garbhvati BP ek sau bees bata assi")
+check(
+    "53. Hinglish: Lakshmi K, 7 months, BP 120/80 normal",
+    hi2["record"]["patient"] == "Lakshmi K"
+    and hi2["record"]["months"] == 7
+    and hi2["record"]["bp_sys"] == 120
+    and hi2["record"]["bp_dia"] == 80
+    and hi2["record"]["bp_status"] == "normal",
+)
+hi3 = parse("Kavitha 5mahine BP normal")
+check("54. Hinglish attached month: '5mahine' -> months 5", hi3["record"]["months"] == 5 and hi3["record"]["bp_status"] == "normal")
+check(
+    "55. Hinglish pending iron: 'goli liya' -> True, 'nahi' -> False",
+    parse("goli liya", base=_ir_base, guided=True, pending_field="iron")["record"]["iron"] is True
+    and parse("nahi", base=_ir_base, guided=True, pending_field="iron")["record"]["iron"] is False,
+)
+hi4 = parse("मुरुगन खांसी दवा ली")
+check(
+    "56. Hindi TB: 'मुरुगन खांसी दवा ली' -> tb, taken, cough",
+    hi4["record"]["category"] == "tb" and "taken" in hi4["record"]["action"] and "cough" in hi4["record"]["action"],
+)
+
 print("ALL TESTS PASSED")
