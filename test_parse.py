@@ -375,4 +375,37 @@ check(
     hi4["record"]["category"] == "tb" and "taken" in hi4["record"]["action"] and "cough" in hi4["record"]["action"],
 )
 
+# Kannada & Kanglish tests
+kn1 = parse("ಲಕ್ಷ್ಮಿ ಏಳು ತಿಂಗಳು ಗರ್ಭಿಣಿ ಬಿಪಿ 150 ಬೈ 100 ಕಬ್ಬಿಣದ ಮಾತ್ರೆ")
+check(
+    "57. Kannada: Lakshmi K, 7 months, BP 150/100 high, iron=True",
+    kn1["record"]["patient"] == "Lakshmi K"
+    and kn1["record"]["months"] == 7
+    and kn1["record"]["bp_sys"] == 150
+    and kn1["record"]["bp_dia"] == 100
+    and kn1["record"]["bp_status"] == "high"
+    and kn1["record"]["iron"] is True,
+)
+kn2 = parse("Lakshmi aelu tingalu garbhini BP ondu nooru ippathu by embattu")
+check(
+    "58. Kanglish: Lakshmi K, 7 months, BP 120/80 normal",
+    kn2["record"]["patient"] == "Lakshmi K"
+    and kn2["record"]["months"] == 7
+    and kn2["record"]["bp_sys"] == 120
+    and kn2["record"]["bp_dia"] == 80
+    and kn2["record"]["bp_status"] == "normal",
+)
+kn3 = parse("Kavitha 5tingalu BP normal")
+check("59. Kanglish attached month: '5tingalu' -> months 5", kn3["record"]["months"] == 5 and kn3["record"]["bp_status"] == "normal")
+check(
+    "60. Kanglish pending iron: 'maatre' -> True, 'beda' -> False",
+    parse("maatre", base=_ir_base, guided=True, pending_field="iron")["record"]["iron"] is True
+    and parse("beda", base=_ir_base, guided=True, pending_field="iron")["record"]["iron"] is False,
+)
+kn4 = parse("ಮುರುಗನ್ ಕೆಮ್ಮು ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡರು")
+check(
+    "61. Kannada TB: 'ಮುರುಗನ್ ಕೆಮ್ಮು ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡರು' -> tb, taken, cough",
+    kn4["record"]["category"] == "tb" and "taken" in kn4["record"]["action"] and "cough" in kn4["record"]["action"],
+)
+
 print("ALL TESTS PASSED")

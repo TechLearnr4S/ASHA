@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from ai_parse import ai_parse
 
-DB = os.getenv("DB_PATH", os.path.join(tempfile.gettempdir(), "asha.db"))
+DB = os.getenv("DB_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "asha.db"))
 app = FastAPI(title="ASHA Voice Register")
 today = dt.date.today
 
@@ -86,6 +86,12 @@ NUM = {
     "nau": 9, "das": 10, "gyarah": 11, "barah": 12,
     "शून्य": 0, "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पाँच": 5, "पांच": 5,
     "छह": 6, "छे": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
+    # Kanglish & Kannada numbers
+    "ondu": 1, "eradu": 2, "mooru": 3, "muru": 3, "naalku": 4, "nalku": 4,
+    "aidu": 5, "aelu": 7, "entu": 8, "ombattu": 9, "ombathu": 9,
+    "hattu": 10, "hathu": 10, "hannondu": 11, "hanneradu": 12,
+    "ಸೊನ್ನೆ": 0, "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ನಾಲ್ಕು": 4, "ಐದು": 5,
+    "ಆರು": 6, "ಏಳು": 7, "ಎಂಟು": 8, "ಒಂಬತ್ತು": 9, "ಹತ್ತು": 10,
 }
 
 # Exact Tamil script -> normalized English/Tanglish equivalents
@@ -208,60 +214,111 @@ HI_PHRASES = [
     ("नही", "no"),
 ]
 
+# Exact Kannada script -> normalized English/Kanglish equivalents
+KN_PHRASES = [
+    ("ಲಕ್ಷ್ಮಿ", "lakshmi"),
+    ("ಮೀನಾ", "meena"),
+    ("ಪ್ರಿಯಾ", "priya"),
+    ("ಕವಿತಾ", "kavitha"),
+    ("ಮುರುಗನ್", "murugan"),
+    ("ನವಜಾತ ಶಿಶು", "newborn"),
+    ("ಶಿಶು", "newborn"),
+    ("ಮಗು", "newborn"),
+    ("ಬೇಬಿ", "newborn"),
+    ("ಗರ್ಭಿಣಿ", "pregnant"),
+    ("ಗರ್ಭ", "pregnant"),
+    ("ಪ್ರೆಗ್ನೆಂಟ್", "pregnant"),
+    ("ತಿಂಗಳುಗಳು", "months"),
+    ("ತಿಂಗಳು", "months"),
+    ("ಮಂತ್ಸ್", "months"),
+    ("ಮಂತ್", "months"),
+    ("ರಕ್ತದೊತ್ತಡ", "bp"),
+    ("ಬಿ.ಪಿ", "bp"),
+    ("ಬಿಪಿ", "bp"),
+    ("ಓವರ್", "over"),
+    ("ಬೈ", "by"),
+    ("ಸಾಮಾನ್ಯ", "normal"),
+    ("ನಾರ್ಮಲ್", "normal"),
+    ("ಸರಿಯಾಗಿದೆ", "normal"),
+    ("ಹೆಚ್ಚು", "high"),
+    ("ಹೈ", "high"),
+    ("ಜಾಸ್ತಿ", "high"),
+    ("ಕಬ್ಬಿಣದ ಮಾತ್ರೆ", "iron tablet"),
+    ("ಐರನ್", "iron"),
+    ("ಕಬ್ಬಿಣ", "iron"),
+    ("ಫೋಲಿಕ್", "folic"),
+    ("ಮಾತ್ರೆಗಳು", "tablets"),
+    ("ಮಾತ್ರೆ", "tablet"),
+    ("ಟ್ಯಾಬ್ಲೆಟ್", "tablet"),
+    ("ಟಿ.ಟಿ", "tt"),
+    ("ಟಿಟಿ", "tt"),
+    ("ಇಂಜೆಕ್ಷನ್", "injection"),
+    ("ಚುಚ್ಚುಮದ್ದು", "injection"),
+    ("ರೆಫರ್", "referred"),
+    ("ಕಳುಹಿಸಲಾಗಿದೆ", "referred"),
+    ("ಹೆಸರು", "name"),
+    ("ಹೌದು", "yes"),
+    ("ಹೂಂ", "yes"),
+    ("ಸರಿ", "yes"),
+    ("ಇಲ್ಲ", "no"),
+    ("ಬೇಡ", "no"),
+]
+
 # Bug 1: single source-of-truth for all month-word spellings so MONTH_W and the
 # normalize_text regex can never drift apart.
 MONTH_VARIANTS = [
     "madham", "maadham", "masam",
     "maasam", "masaam", "madam", "maatham", "matham", "maasa",
     "mahina", "mahine", "maheena", "maheene", "maah",
+    "tingalu", "thingalu", "tinglu", "thinglu",
 ]
-MONTH_W = set(MONTH_VARIANTS) | {"month", "months", "மாதம்", "மாதங்கள்", "महीना", "महीने", "माह"}
+MONTH_W = set(MONTH_VARIANTS) | {"month", "months", "மாதம்", "மாதங்கள்", "महीना", "महीने", "माह", "ತಿಂಗಳು", "ತಿಂಗಳುಗಳು"}
 ACTS = [
-    ("iron", ("iron", "folic", "ஐரன்", "இரும்பு", "आयरन"), "iron tablets", "இரும்புச் சத்து மாத்திரை"),
-    ("tt", ("tt", "tetanus", "injection", "ஊசி", "टीका", "सुई"), "TT injection", "TT ஊசி"),
-    ("referred", ("refer", "referred", "referral", "பரிந்துரை", "रेफर"), "referral", "பரிந்துரை"),
+    ("iron", ("iron", "folic", "ஐரன்", "இரும்பு", "आयरन", "ಕಬ್ಬಿಣ", "ಐರನ್"), "iron tablets", "இரும்புச் சத்து மாத்திரை"),
+    ("tt", ("tt", "tetanus", "injection", "ஊசி", "टीका", "सुई", "ಚುಚ್ಚುಮದ್ದು"), "TT injection", "TT ஊசி"),
+    ("referred", ("refer", "referred", "referral", "பரிந்துரை", "रेफर", "ರೆಫರ್"), "referral", "பரிந்துரை"),
 ]
 
-TB_TAKEN = ("taken", "took", "eduthaar", "eduthaan", "eduthaanga", "saappitaar", "எடுத்தார்", "சாப்பிட்டார்", "liya", "li", "khaya", "kha liya", "दवा ली", "दवाई ली", "लिया", "खाया")
-TB_MISSED = ("missed", "skipped", "edukkala", "edukkavillai", "saappidala", "எடுக்கவில்லை", "nahi liya", "nahi li", "chhoot", "chhod", "छूट", "नहीं लिया", "नहीं ली")
+TB_TAKEN = ("taken", "took", "eduthaar", "eduthaan", "eduthaanga", "saappitaar", "எடுத்தார்", "சாப்பிட்டார்", "liya", "li", "khaya", "kha liya", "दवा ली", "दवाई ली", "लिया", "खाया", "tegondaru", "tegondide", "tindaru", "ತೆಗೆದುಕೊಂಡರು", "ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡರು")
+TB_MISSED = ("missed", "skipped", "edukkala", "edukkavillai", "saappidala", "எடுக்கவில்லை", "nahi liya", "nahi li", "chhoot", "chhod", "छूट", "नहीं लिया", "नहीं ली", "tegondilla", "bittaru", "ತೆಗೆದುಕೊಳ್ಳಲಿಲ್ಲ", "ತೆಗೆದುಕೊಂಡಿಲ್ಲ")
 TB_SYMPTOMS = [
-    ("cough", ("cough", "irumal", "இருமல்", "khansi", "khaansi", "खांसी", "खाँसी")),
-    ("fever", ("fever", "kaaichal", "காய்ச்சல்", "bukhar", "bukhaar", "बुखार")),
-    ("weight_loss", ("weight loss", "edai kuraivu", "எடை குறைவு", "wazan kam", "वजन कम")),
-    ("blood_sputum", ("blood", "ratham", "இரத்தம்", "khoon", "खून")),
-    ("side_effects", ("side effect", "vomit", "vaanthi", "வாந்தி", "ulti", "उल्टी")),
+    ("cough", ("cough", "irumal", "இருமல்", "khansi", "khaansi", "खांसी", "खाँसी", "kemmu", "ಕೆಮ್ಮು")),
+    ("fever", ("fever", "kaaichal", "காய்ச்சல்", "bukhar", "bukhaar", "बुखार", "jvara", "jwara", "ಜ್ವರ")),
+    ("weight_loss", ("weight loss", "edai kuraivu", "எடை குறைவு", "wazan kam", "वजन कम", "tuka kadime", "ತೂಕ ಕಡಿಮೆ")),
+    ("blood_sputum", ("blood", "ratham", "இரத்தம்", "khoon", "खून", "raktha", "rakta", "ರಕ್ತ")),
+    ("side_effects", ("side effect", "vomit", "vaanthi", "வாந்தி", "ulti", "उल्टी", "ವಾಂತಿ")),
 ]
 
-YES_WORDS = {"yes", "yeah", "yep", "yup", "ok", "okay", "correct", "aama", "ama", "aamam", "aamaam", "seri", "sari", "haan", "han", "ji", "theek", "thik"}
-NO_WORDS = {"no", "nope", "illa", "illai", "vendam", "nahi", "nahin", "mat"}
+YES_WORDS = {"yes", "yeah", "yep", "yup", "ok", "okay", "correct", "aama", "ama", "aamam", "aamaam", "seri", "sari", "haan", "han", "ji", "theek", "thik", "haudu", "houdu"}
+NO_WORDS = {"no", "nope", "illa", "illai", "vendam", "nahi", "nahin", "mat", "beda"}
 
 NAME_STOPWORDS = {
     "register", "add", "create", "new", "patient", "patients", "named", "called", "name",
-    "peyar", "naam", "a", "an", "the", "is", "are", "was", "were", "am", "she", "he", "her", "his",
+    "peyar", "naam", "hesaru", "a", "an", "the", "is", "are", "was", "were", "am", "she", "he", "her", "his",
     "they", "it", "this", "that", "for", "of", "to", "in", "at", "with", "and", "or", "hai", "hain", "ko", "ka", "ki", "ke", "se", "mein",
-    "pregnant", "pregnancy", "garbham", "karppam", "garbhvati", "garbh", "newborn", "baby", "kulandhai", "kuzhandhai", "shishu", "navjat", "baccha", "bacha",
+    "pregnant", "pregnancy", "garbham", "karppam", "garbhvati", "garbh", "garbhini", "newborn", "baby", "kulandhai", "kuzhandhai", "shishu", "navjat", "baccha", "bacha", "magu",
     "month", "months", "madham", "maadham", "masam", "maasam", "masaam", "madam", "maatham", "matham", "maasa",
-    "mahina", "mahine", "maheena", "maheene", "maah",
+    "mahina", "mahine", "maheena", "maheene", "maah", "tingalu", "thingalu", "tinglu", "thinglu",
     "bp", "blood", "pressure", "over", "by", "bata", "bate",
-    "bai", "on", "kku", "normal", "sariyaa", "high", "adhigam", "jyada", "low", "iron", "tablet",
-    "tablets", "folic", "goli", "dawa", "davai", "tt", "tetanus", "injection", "teeka", "suyi", "refer", "referred", "referral",
+    "bai", "on", "kku", "normal", "sariyaa", "high", "adhigam", "jyada", "jaasti", "low", "iron", "tablet",
+    "tablets", "folic", "goli", "dawa", "davai", "maatre", "tt", "tetanus", "injection", "teeka", "suyi", "chuchumaddu", "refer", "referred", "referral",
     "takes", "taking", "take", "has", "have", "had", "received", "receive", "got", "given",
-    "give", "kuduthen", "potachu", "saapdu", "liya", "diya", "khati", "lagwaya",
-    "yes", "yeah", "yep", "yup", "ok", "okay", "correct", "aama", "ama", "aamam", "aamaam", "seri", "sari", "haan", "han", "ji", "theek", "thik",
-    "no", "nope", "illa", "illai", "vendam", "nahi", "nahin", "mat", "naya", "nayi",
+    "give", "kuduthen", "potachu", "saapdu", "liya", "diya", "khati", "lagwaya", "kottide", "tegondide",
+    "yes", "yeah", "yep", "yup", "ok", "okay", "correct", "aama", "ama", "aamam", "aamaam", "seri", "sari", "haan", "han", "ji", "theek", "thik", "haudu", "houdu",
+    "no", "nope", "illa", "illai", "vendam", "nahi", "nahin", "mat", "naya", "nayi", "beda", "hosa",
     "please", "record", "visit", "check", "today", "status",
 }
 
 
 def normalize_text(text: str) -> str:
     t = text.lower()
-    # Replace Tamil/Hindi/English attached separators safely around digits
-    t = re.sub(r"(\d)\s*(?:க்கு|பை|ஓவர்|बाय|बटा|बटे|ओवर|/|over|by|bai|bata|bate)\s*(\d)", r"\1 / \2", t)
+    # Replace Tamil/Hindi/Kannada/English attached separators safely around digits
+    t = re.sub(r"(\d)\s*(?:க்கு|பை|ஓவர்|बाय|बटा|बटे|ओवर|ಬೈ|ಓವರ್|/|over|by|bai|bata|bate)\s*(\d)", r"\1 / \2", t)
     # Bug 1: split digit-attached month words using the single MONTH_VARIANTS list
     _mo_pat = "|".join(re.escape(v) for v in MONTH_VARIANTS)
-    t = re.sub(rf"(\d+)(மாதம்|மாதங்கள்|மாசம்|महीना|महीने|माह|months?|{_mo_pat})\b", r"\1 \2", t)
+    t = re.sub(rf"(\d+)(மாதம்|மாதங்கள்|மாசம்|महीना|महीने|माह|ತಿಂಗಳು|ತಿಂಗಳುಗಳು|months?|{_mo_pat})\b", r"\1 \2", t)
     t = re.sub(r"[,.!?;:\"()]+", " ", t)
-    for k, v in TA_PHRASES + HI_PHRASES:
+    for k, v in TA_PHRASES + HI_PHRASES + KN_PHRASES:
         if " " in k:
             t = t.replace(k, f" {v} ")
         else:
@@ -362,6 +419,15 @@ _TA_NUMS = {
     "sattar": 70,
     "assi": 80,
     "nabbe": 90,
+    # Kanglish BP number words
+    "ippathu": 20, "ippattu": 20,
+    "muvattu": 30, "moovattu": 30,
+    "nalavattu": 40, "nalvattu": 40,
+    "aivattu": 50,
+    "aravattu": 60,
+    "eppattu": 70,
+    "embattu": 80, "embathu": 80,
+    "tombattu": 90, "thombattu": 90,
 }
 
 
@@ -427,9 +493,9 @@ def _words_to_bp_number(tokens: list[str], start: int) -> tuple[int | None, int]
         if total == 100 and i < n and tokens[i] in _TA_NUMS:
             total += _TA_NUMS[tokens[i]]
             i += 1
-    elif i < n and tokens[i] in ("ek", "do") and i + 1 < n and tokens[i + 1] == "sau":
-        # Hinglish: "ek sau" (100), "ek sau bees" (120)
-        total = (100 if tokens[i] == "ek" else 200)
+    elif i < n and tokens[i] in ("ek", "do", "ondu", "eradu") and i + 1 < n and tokens[i + 1] in ("sau", "nooru", "nuru"):
+        # Hinglish/Kanglish: "ek sau bees" (120), "ondu nooru ippathu" (120)
+        total = 100 if tokens[i] in ("ek", "ondu") else 200
         i += 2
         if i < n and tokens[i] in _TA_NUMS:
             total += _TA_NUMS[tokens[i]]
@@ -619,7 +685,7 @@ def parse(text: str, base=None, guided: bool = False, pending_field: str | None 
     c.close()
 
     scored = []
-    new_words = {"new", "puthusu", "pudusu", "pudhusu", "naya", "nayi"}
+    new_words = {"new", "puthusu", "pudusu", "pudhusu", "naya", "nayi", "hosa"}
     explicit_new = (pending_field == "patient" or bool(base.get("patient_suggestion"))) and (
         has_no or any(w in new_words for w in t)
     )
@@ -717,13 +783,13 @@ def parse(text: str, base=None, guided: bool = False, pending_field: str | None 
                     conf["patient"] = 1.0
 
     # 3. Extract category and apply months
-    if any(w in t for w in ("newborn", "baby", "kulandhai", "kuzhandhai", "shishu", "navjat", "baccha", "bacha")):
+    if any(w in t for w in ("newborn", "baby", "kulandhai", "kuzhandhai", "shishu", "navjat", "baccha", "bacha", "magu")):
         rec["category"] = "newborn"
         if rec["months"] is None:
             rec["months"] = 0
     elif any(w in t for w in ("tb", "tuberculosis")):
         rec["category"] = "tb"
-    elif any(w in t for w in ("pregnant", "pregnancy", "garbham", "karppam", "garbhvati", "garbh")) or (
+    elif any(w in t for w in ("pregnant", "pregnancy", "garbham", "karppam", "garbhvati", "garbh", "garbhini")) or (
         pending_field == "category" and "pregnant" in t
     ):
         rec["category"] = "pregnant"
@@ -772,7 +838,7 @@ def parse(text: str, base=None, guided: bool = False, pending_field: str | None 
             rec["bp_sys"] = rec["bp_dia"] = None
             rec["bp_status"] = "normal"
             conf["bp"] = 1.0
-        elif any(w in t for w in ("high", "adhigam", "jyada")):
+        elif any(w in t for w in ("high", "adhigam", "jyada", "jaasti")):
             rec["bp_sys"] = rec["bp_dia"] = None
             rec["bp_status"] = "high"
             conf["bp"] = 1.0
@@ -781,8 +847,8 @@ def parse(text: str, base=None, guided: bool = False, pending_field: str | None 
     def _extract_care(field: str, kw_regex: str):
         filler = r"(?:taking|taken|received|receive|getting|given|had|got|any|she|he|her|his|is|has|for|ki)\s+"
         care_kws = r"iron|folic|tt|tetanus|injection|refer|referred|referral"
-        if re.search(rf"\b(?:no|not|without|illa|illai|nahi|nahin)\s+(?:{filler}){{0,2}}(?:{kw_regex})\b", raw) or re.search(
-            rf"\b(?:{kw_regex})(?:\s+(?:tablet|tablets|injection|goli|teeka))?\s+(?:no(?!\s+(?:{care_kws})\b)|illa|illai|nahi|nahin)\b",
+        if re.search(rf"\b(?:no|not|without|illa|illai|nahi|nahin|beda)\s+(?:{filler}){{0,2}}(?:{kw_regex})\b", raw) or re.search(
+            rf"\b(?:{kw_regex})(?:\s+(?:tablet|tablets|injection|goli|teeka|maatre))?\s+(?:no(?!\s+(?:{care_kws})\b)|illa|illai|nahi|nahin|beda)\b",
             raw,
         ):
             rec[field] = False
@@ -796,14 +862,14 @@ def parse(text: str, base=None, guided: bool = False, pending_field: str | None 
     # Contextual YES / NO (and direct verb/noun answers) when responding to a pending care question
     if pending_field in ("iron", "tt", "referred") and rec.get(pending_field) is None:
         neg_ctx = has_no or any(
-            w in t for w in ("not", "never", "didnt", "didn't", "dont", "don't", "saapidala", "edukkala", "edukkavillai", "podala", "nahi", "nahin")
+            w in t for w in ("not", "never", "didnt", "didn't", "dont", "don't", "saapidala", "edukkala", "edukkavillai", "podala", "nahi", "nahin", "beda", "tegondilla", "kodilla")
         )
         pos_ctx = has_yes or (
             pending_field == "iron"
-            and any(w in t for w in ("taking", "taken", "takes", "take", "given", "give", "got", "received", "tablet", "tablets", "kuduthen", "saapdu", "saapduranga", "saappitaar", "eduthaanga", "goli", "liya", "diya", "khati"))
+            and any(w in t for w in ("taking", "taken", "takes", "take", "given", "give", "got", "received", "tablet", "tablets", "kuduthen", "saapdu", "saapduranga", "saappitaar", "eduthaanga", "goli", "liya", "diya", "khati", "maatre", "tegondide", "kottide", "tintha"))
         ) or (
             pending_field == "tt"
-            and any(w in t for w in ("received", "receive", "given", "taken", "got", "potachu", "pottachu", "pottaachu", "lagwaya", "lagaya", "laga", "teeka", "liya", "diya"))
+            and any(w in t for w in ("received", "receive", "given", "taken", "got", "potachu", "pottachu", "pottaachu", "lagwaya", "lagaya", "laga", "teeka", "liya", "diya", "chuchumaddu", "haakiside", "hakside", "tegondide"))
         )
         if neg_ctx:
             rec[pending_field] = False

@@ -57,22 +57,22 @@ const TITLES = {
 };
 
 const P = {
-  listen: ["விவரங்களைச் சொல்லுங்கள்", "Tell me the visit details", "Visit details sollunga", "विवरण बताइए", "Visit details bataiye"],
-  retry: ["சத்தம் தெளிவாக இல்லை, மறுபடியும் சொல்லுங்கள்", "Not clear, please say it again", "Satham theliva illa, marupadiyum sollunga", "आवाज़ साफ नहीं है, कृपया फिर से बोलें", "Awaaz saaf nahi hai, phir se boliye"],
-  silent: ["கேட்டுக்கொண்டிருக்கிறேன், சொல்லுங்கள்", "I'm listening, please speak", "Kettukondirukken, sollunga", "मैं सुन रही हूँ, कृपया बोलें", "Main sun rahi hoon, boliye"],
-  fix: ["எது தவறு? சரியானதை மட்டும் சொல்லுங்கள்", "What would you like to correct?", "Edhu thavaru? Sariyaanadhai mattum sollunga", "क्या बदलना है? सही जानकारी बोलें", "Kya badalna hai? Sahi jankari boliye"],
-  patient: ["நோயாளியின் பெயர் என்ன?", "Who is the patient?", "Patient peyar enna?", "मरीज़ का नाम क्या है?", "Patient ka naam kya hai?"],
-  category: ["இவர் கர்ப்பிணியா அல்லது பிறந்த குழந்தையா?", "Is this patient pregnant or a newborn?", "Ivar karppama illa pirantha kulandhaiya?", "क्या यह गर्भवती हैं या नवजात शिशु है?", "Kya yeh garbhvati hain ya navjat shishu hai?"],
-  months: ["எத்தனை மாதம் கர்ப்பம்?", "How many months pregnant?", "Ethana maasam karppam?", "गर्भावस्था के कितने महीने हैं?", "Garbhavastha ke kitne mahine hain?"],
-  bp: ["இரத்த அழுத்தம் (BP) எவ்வளவு?", "What is her blood pressure?", "BP evvalavu?", "ब्लड प्रेशर (BP) कितना है?", "BP kitna hai?"],
-  iron: ["இரும்புச் சத்து மாத்திரை சாப்பிடுகிறாரா?", "Is she taking iron tablets?", "Iron tablet saapdurangala?", "क्या आयरन की गोली खा रही हैं?", "Iron ki goli kha rahi hain?"],
-  tt: ["TT ஊசி போட்டுக்கொண்டாரா?", "Has she received her TT injection?", "TT oosi pottacha?", "क्या TT का टीका लगवाया है?", "TT ka teeka lagwaya hai?"],
-  dose: ["மருந்து எடுத்தாரா?", "Did the patient take the medicine?", "Marundhu eduthaangala?", "क्या दवाई ली?", "Kya dawai li?"],
-  again: ["சேமிக்க 'ஆம்' அல்லது திருத்த 'இல்லை' என்று சொல்லுங்கள்", "Please say yes to save or no to correct", "Save panna aama illa thirutha illa sollunga", "सेव करने के लिए 'हाँ' या सुधारने के लिए 'नहीं' बोलें", "Save karne ke liye haan ya badalne ke liye nahi boliye"]
+  listen: ["விவரங்களைச் சொல்லுங்கள்", "Tell me the visit details", "Visit details sollunga", "विवरण बताइए", "Visit details bataiye", "ಭೇಟಿ ವಿವರಗಳನ್ನು ಹೇಳಿ", "Visit details heli"],
+  retry: ["சத்தம் தெளிவாக இல்லை, மறுபடியும் சொல்லுங்கள்", "Not clear, please say it again", "Satham theliva illa, marupadiyum sollunga", "आवाज़ साफ नहीं है, कृपया फिर से बोलें", "Awaaz saaf nahi hai, phir se boliye", "ಶಬ್ದ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ, ಮತ್ತೊಮ್ಮೆ ಹೇಳಿ", "Sound clear illa, matte heli"],
+  silent: ["கேட்டுக்கொண்டிருக்கிறேன், சொல்லுங்கள்", "I'm listening, please speak", "Kettukondirukken, sollunga", "मैं सुन रही हूँ, कृपया बोलें", "Main sun rahi hoon, boliye", "ಕೇಳುತ್ತಿದ್ದೇನೆ, ದಯವಿಟ್ಟು ಮಾತನಾಡಿ", "Keluthiddene, heli"],
+  fix: ["எது தவறு? சரியானதை மட்டும் சொல்லுங்கள்", "What would you like to correct?", "Edhu thavaru? Sariyaanadhai mattum sollunga", "क्या बदलना है? सही जानकारी बोलें", "Kya badalna hai? Sahi jankari boliye", "ಏನು ಸರಿಪಡಿಸಬೇಕು? ಸರಿಯಾದುದನ್ನು ಹೇಳಿ", "Enu change madabeku? Correct aagi heli"],
+  patient: ["நோயாளியின் பெயர் என்ன?", "Who is the patient?", "Patient peyar enna?", "मरीज़ का नाम क्या है?", "Patient ka naam kya hai?", "ರೋಗಿಯ ಹೆಸರು ಏನು?", "Patient hesaru enu?"],
+  category: ["இவர் கர்ப்பிணியா அல்லது பிறந்த குழந்தையா?", "Is this patient pregnant or a newborn?", "Ivar karppama illa pirantha kulandhaiya?", "क्या यह गर्भवती हैं या नवजात शिशु है?", "Kya yeh garbhvati hain ya navjat shishu hai?", "ಇವರು ಗರ್ಭಿಣಿಯೇ ಅಥವಾ ನವಜಾತ ಶಿಶುವೇ?", "Ivaru garbhiniya athva maguva?"],
+  months: ["எத்தனை மாதம் கர்ப்பம்?", "How many months pregnant?", "Ethana maasam karppam?", "गर्भावस्था के कितने महीने हैं?", "Garbhavastha ke kitne mahine hain?", "ಎಷ್ಟು ತಿಂಗಳ ಗರ್ಭಿಣಿ?", "Eshtu tingalu garbhini?"],
+  bp: ["இரத்த அழுத்தம் (BP) எவ்வளவு?", "What is her blood pressure?", "BP evvalavu?", "ब्लड प्रेशर (BP) कितना है?", "BP kitna hai?", "ರಕ್ತದೊತ್ತಡ (BP) ಎಷ್ಟು?", "BP eshtu?"],
+  iron: ["இரும்புச் சத்து மாத்திரை சாப்பிடுகிறாரா?", "Is she taking iron tablets?", "Iron tablet saapdurangala?", "क्या आयरन की गोली खा रही हैं?", "Iron ki goli kha rahi hain?", "ಕಬ್ಬಿಣದ ಮಾತ್ರೆ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದ್ದಾರೆಯೇ?", "Iron maatre tegothiddara?"],
+  tt: ["TT ஊசி போட்டுக்கொண்டாரா?", "Has she received her TT injection?", "TT oosi pottacha?", "क्या TT का टीका लगवाया है?", "TT ka teeka lagwaya hai?", "TT ಚುಚ್ಚುಮದ್ದು ತೆಗೆದುಕೊಂಡಿದ್ದಾರೆಯೇ?", "TT chuchumaddu tegondidara?"],
+  dose: ["மருந்து எடுத்தாரா?", "Did the patient take the medicine?", "Marundhu eduthaangala?", "क्या दवाई ली?", "Kya dawai li?", "ಔಷಧಿ ತೆಗೆದುಕೊಂಡಿದ್ದಾರೆಯೇ?", "Medicine tegondara?"],
+  again: ["சேமிக்க 'ஆம்' அல்லது திருத்த 'இல்லை' என்று சொல்லுங்கள்", "Please say yes to save or no to correct", "Save panna aama illa thirutha illa sollunga", "सेव करने के लिए 'हाँ' या सुधारने के लिए 'नहीं' बोलें", "Save karne ke liye haan ya badalne ke liye nahi boliye", "ಸೇವ್ ಮಾಡಲು 'ಹೌದು' ಅಥವಾ ತಿದ್ದಲು 'ಇಲ್ಲ' ಎಂದು ಹೇಳಿ", "Save madoke haudu illa badlaisoke illa heli"]
 };
 
-const YES = /\b(yes|yeah|yep|yup|ok|okay|correct|aama|ama|aamam|aamaam|seri|sari|haan|han|ji|theek|thik)\b|ஆமாம்|ஆமா|ஆம்|எஸ்|யெஸ்|(?<!\S)சரி(?!\S)|हाँ|हां|जी|सही/i;
-const NO = /\b(no|nope|illa|illai|vendam|nahi|nahin|mat)\b|இல்லை|இல்ல|வேண்டாம்|நோ|नहीं|नही/i;
+const YES = /\b(yes|yeah|yep|yup|ok|okay|correct|aama|ama|aamam|aamaam|seri|sari|haan|han|ji|theek|thik|haudu|houdu)\b|ஆமாம்|ஆமா|ஆம்|எஸ்|யெஸ்|(?<!\S)சரி(?!\S)|हाँ|हां|जी|सही|ಹೌದು|ಹೂಂ|ಸರಿ/i;
+const NO = /\b(no|nope|illa|illai|vendam|nahi|nahin|mat|beda)\b|இல்லை|இல்ல|வேண்டாம்|நோ|नहीं|नही|ಇಲ್ಲ|ಬೇಡ/i;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // --- Helpers ---
@@ -123,6 +123,47 @@ function setMicStatus(badgeLabel, badgeClass, statusText) {
 
 const hasTa = () => window.speechSynthesis && speechSynthesis.getVoices().some(v => v.lang.startsWith("ta"));
 const hasHi = () => window.speechSynthesis && speechSynthesis.getVoices().some(v => v.lang.startsWith("hi"));
+const hasKn = () => window.speechSynthesis && speechSynthesis.getVoices().some(v => v.lang.startsWith("kn"));
+
+function kannadaReadback(rec) {
+  if (!rec || !rec.patient) return "";
+  if (rec.category === "tb") {
+    const toks = String(rec.action || "").split(",").map(s => s.trim()).filter(Boolean);
+    const dose = toks.includes("taken") ? "ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡರು" : (toks.includes("missed") ? "ಮಾತ್ರೆ ತೆಗೆದುಕೊಳ್ಳಲಿಲ್ಲ" : "");
+    const syms = toks.filter(t => t !== "taken" && t !== "missed");
+    const parts = [dose, ...syms].filter(Boolean).join(", ");
+    return `${rec.patient}, TB ಚಿಕಿತ್ಸೆ${parts ? ", " + parts : ""}. ಇದು ಸರಿಯೇ?`;
+  }
+  const bp = rec.bp_sys && rec.bp_dia ? `${rec.bp_sys}/${rec.bp_dia} (${rec.bp_status || ""})`.replace(" ()", "") : (rec.bp_status || "");
+  const bpPart = bp ? `, BP ${bp}` : "";
+  const who = rec.category === "pregnant" ? `${rec.months} ತಿಂಗಳ ಗರ್ಭಿಣಿ` : "ನವಜಾತ ಶಿಶು";
+  const acts = [];
+  if (rec.iron === true) acts.push("ಕಬ್ಬಿಣದ ಮಾತ್ರೆ");
+  if (rec.tt === true) acts.push("TT ಚುಚ್ಚುಮದ್ದು");
+  if (rec.referred === true) acts.push("ರೆಫರ್");
+  const actPart = acts.length ? ", " + acts.join(", ") : "";
+  return `${rec.patient}, ${who}${bpPart}${actPart}. ಇದು ಸರಿಯೇ?`;
+}
+
+function kanglishReadback(rec) {
+  if (!rec || !rec.patient) return "";
+  if (rec.category === "tb") {
+    const toks = String(rec.action || "").split(",").map(s => s.trim()).filter(Boolean);
+    const dose = toks.includes("taken") ? "medicine tegondaru" : (toks.includes("missed") ? "medicine tegondilla" : "");
+    const syms = toks.filter(t => t !== "taken" && t !== "missed");
+    const parts = [dose, ...syms].filter(Boolean).join(", ");
+    return `${rec.patient}, TB treatment${parts ? ", " + parts : ""}. Idu sariya?`;
+  }
+  const bp = rec.bp_sys && rec.bp_dia ? `${rec.bp_sys} by ${rec.bp_dia} ${rec.bp_status || ""}`.trim() : (rec.bp_status || "");
+  const bpPart = bp ? `, BP ${bp}` : "";
+  const who = rec.category === "pregnant" ? `${rec.months} tingalu garbhini` : "navajata shishu";
+  const acts = [];
+  if (rec.iron === true) acts.push("iron maatre");
+  if (rec.tt === true) acts.push("TT chuchumaddu");
+  if (rec.referred === true) acts.push("refer");
+  const actPart = acts.length ? ", " + acts.join(", ") : "";
+  return `${rec.patient}, ${who}${bpPart}${actPart}. Idu sariya?`;
+}
 
 function hindiReadback(rec) {
   if (!rec || !rec.patient) return "";
@@ -189,26 +230,36 @@ function say(p) {
   const mode = state.ttsMode;
   const useTanglish = mode === "tanglish";
   const useHinglish = mode === "hinglish";
+  const useKanglish = mode === "kanglish";
   const forceTamil = mode === "ta";
   const forceHindi = mode === "hi";
+  const forceKannada = mode === "kn";
   const forceEnglish = mode === "en";
-  const ta = !forceEnglish && !useTanglish && !useHinglish && !forceHindi && (forceTamil || hasTa());
+  const ta = !forceEnglish && !useTanglish && !useHinglish && !useKanglish && !forceHindi && !forceKannada && (forceTamil || hasTa());
   const hi = forceHindi;
+  const kn = forceKannada;
   const spoken = useTanglish
     ? (p[2] || p[1])
     : useHinglish
       ? (p[4] || p[1])
-      : hi
-        ? (p[3] || p[1])
-        : (ta ? p[0] : p[1]);
+      : useKanglish
+        ? (p[6] || p[1])
+        : hi
+          ? (p[3] || p[1])
+          : kn
+            ? (p[5] || p[1])
+            : (ta ? p[0] : p[1]);
   $("voiceStatus").textContent = spoken;
   if (!state.ttsEnabled || !window.speechSynthesis) return Promise.resolve();
   return new Promise(res => {
     let done = false;
     const finish = () => { if (!done) { done = true; res(); } };
     const u = new SpeechSynthesisUtterance(spoken);
-    u.lang = hi ? "hi-IN" : (ta ? "ta-IN" : "en-IN");
-    if (hi) {
+    u.lang = kn ? "kn-IN" : (hi ? "hi-IN" : (ta ? "ta-IN" : "en-IN"));
+    if (kn) {
+      const knVoice = speechSynthesis.getVoices().find(v => v.lang.startsWith("kn"));
+      if (knVoice) u.voice = knVoice;
+    } else if (hi) {
       const hiVoice = speechSynthesis.getVoices().find(v => v.lang.startsWith("hi"));
       if (hiVoice) u.voice = hiVoice;
     } else if (ta) {
@@ -986,9 +1037,11 @@ async function handleTranscript(text, conf) {
       const taAmb = `Endha ${r.ambiguous[0].split(" ")[0]}: ${r.ambiguous.join(" illa ")}?`;
       const hiAmb = `कौन ${r.ambiguous[0].split(" ")[0]}: ${r.ambiguous.join(" या ")}?`;
       const hingAmb = `Kaun ${r.ambiguous[0].split(" ")[0]}: ${r.ambiguous.join(" ya ")}?`;
+      const knAmb = `ಯಾವ ${r.ambiguous[0].split(" ")[0]}: ${r.ambiguous.join(" ಅಥವಾ ")}?`;
+      const kangAmb = `Yava ${r.ambiguous[0].split(" ")[0]}: ${r.ambiguous.join(" athva ")}?`;
       await say(r.question
-        ? [r.question[0], r.question[1], taAmb, hiAmb, hingAmb]
-        : [r.ambiguous.join(" / ") + "?", r.ambiguous.join(" or ") + "?", taAmb, hiAmb, hingAmb]);
+        ? [r.question[0], r.question[1], taAmb, hiAmb, hingAmb, knAmb, kangAmb]
+        : [r.ambiguous.join(" / ") + "?", r.ambiguous.join(" or ") + "?", taAmb, hiAmb, hingAmb, knAmb, kangAmb]);
       return listen();
     }
 
@@ -1010,7 +1063,9 @@ async function handleTranscript(text, conf) {
       const taSug = `${heard} endru kettadhu. Idhu ${cand}-aa, illa pudhusa?`;
       const hiSug = `मैंने '${heard}' सुना। क्या यह ${cand} हैं, या नया मरीज़?`;
       const hingSug = `Maine '${heard}' suna. Kya yeh ${cand} hain, ya naya patient?`;
-      await say(r.question ? [r.question[0], r.question[1], taSug, hiSug, hingSug] : [$("questionBox").textContent, $("questionBox").textContent, taSug, hiSug, hingSug]);
+      const knSug = `ನಾನು '${heard}' ಎಂದು ಕೇಳಿದೆ. ಇದು ${cand} ಅವರೇ, ಅಥವಾ ಹೊಸ ರೋಗಿಯೇ?`;
+      const kangSug = `Nanu '${heard}' anta kelide. Idu ${cand} avara, athva hosa patient-aa?`;
+      await say(r.question ? [r.question[0], r.question[1], taSug, hiSug, hingSug, knSug, kangSug] : [$("questionBox").textContent, $("questionBox").textContent, taSug, hiSug, hingSug, knSug, kangSug]);
       return listen();
     }
 
@@ -1021,12 +1076,14 @@ async function handleTranscript(text, conf) {
       state.pendingField = r.next_field || (r.unclear.length ? r.unclear[0].field : r.missing[0]);
       const q = r.question || P[state.pendingField] || P.listen;
       const pEntry = P[state.pendingField];
-      const qWithModes = q.length >= 5 ? q : [
+      const qWithModes = q.length >= 7 ? q : [
         q[0],
         q[1],
         (pEntry && pEntry[2]) || q[1],
         (pEntry && pEntry[3]) || q[1],
-        (pEntry && pEntry[4]) || q[1]
+        (pEntry && pEntry[4]) || q[1],
+        (pEntry && pEntry[5]) || q[1],
+        (pEntry && pEntry[6]) || q[1]
       ];
       setStep(4);
       $("confirmBox").hidden = true;
@@ -1045,7 +1102,7 @@ async function handleTranscript(text, conf) {
     $("confirmBox").hidden = false;
     $("readbackText").textContent = `${r.say[0]} / ${r.say[1]}`;
     setMicStatus("Awaiting Confirmation", "badge-warn", "Please confirm: Say Yes to save or No to correct");
-    await say([r.say[0], r.say[1], tanglishReadback(state.rec), hindiReadback(state.rec), hinglishReadback(state.rec)]);
+    await say([r.say[0], r.say[1], tanglishReadback(state.rec), hindiReadback(state.rec), hinglishReadback(state.rec), kannadaReadback(state.rec), kanglishReadback(state.rec)]);
     listen();
   } catch (err) {
     setMicStatus("Error", "badge-risk", "Failed to parse transcript: " + err.message);
@@ -1277,6 +1334,10 @@ $("setTts").addEventListener("change", e => {
     toast(hasTa() ? "TTS set to Tamil (ta-IN)" : "TTS set to Tamil (note: no ta-IN browser voice detected)", hasTa() ? "ok" : "err");
   } else if (state.ttsMode === "hi") {
     toast(hasHi() ? "TTS set to Hindi (hi-IN)" : "TTS set to Hindi (note: no hi-IN browser voice detected)", hasHi() ? "ok" : "err");
+  } else if (state.ttsMode === "kn") {
+    toast(hasKn() ? "TTS set to Kannada (kn-IN)" : "TTS set to Kannada (note: no kn-IN browser voice detected)", hasKn() ? "ok" : "err");
+  } else if (state.ttsMode === "kanglish") {
+    toast("TTS set to Kanglish (en-IN)");
   } else if (state.ttsMode === "hinglish") {
     toast("TTS set to Hinglish (en-IN)");
   } else if (state.ttsMode === "en") {
